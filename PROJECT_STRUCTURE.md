@@ -28,6 +28,8 @@ flowchart LR
 | `orders` | `OrderPlaced` | Order | Inventory |
 | `inventory` | `StockReserved`, `StockUnavailable` | Inventory | Order, Notification |
 
+The website calls the services over HTTP. Until the gateway and Product Service exist (step 6), Angular's development server forwards each call to the right service, and the product names are a fixed list in the website.
+
 Messages use the order ID as the key, so events for one order stay in sequence within each topic.
 
 ## 2. Folder structure
@@ -45,8 +47,10 @@ OrderFlow/
 │   ├── Shared/
 │   │   └── OrderFlow.Contracts/     # Step 1: event definitions only
 │   ├── ApiGateway/                  # Step 6
-│   └── Frontend/orderflow-web/      # Step 6
-├── tools/OrderFlow.Lab/              # Step 1: practice page for learning, never deployed
+│   └── Frontend/orderflow-web/      # Step 1: the Angular website
+├── tools/
+│   └── OrderFlow.Lab/               # Step 1: shows what is inside Kafka, never deployed
+├── scripts/                         # Step 1: start everything locally, commit and push
 ├── tests/
 │   ├── OrderService.Tests/          # Step 3
 │   ├── InventoryService.Tests/      # Step 3
@@ -62,22 +66,23 @@ OrderFlow/
 │   ├── terraform/                   # Step 7: Azure resources
 │   └── ansible/                     # Step 8: Jenkins and SonarQube VM
 ├── .github/workflows/               # Step 3
+├── dotnet-tools.json                # Step 1: fixes the version of dotnet ef
 ├── docker-compose.yml               # Step 1: Kafka, PostgreSQL. Step 2: services
 ├── Jenkinsfile                      # Step 8
 ├── OrderFlow.slnx
 └── README.md
 ```
 
-Each service has its own `Dockerfile` and is a single project:
+Each service is a single project:
 
 ```plaintext
 OrderService/
 ├── Endpoints/       # HTTP API
 ├── Domain/          # Entities and business rules
 ├── Data/            # DbContext and migrations
-├── Messaging/       # Kafka producer, consumer and outbox
+├── Messaging/       # Kafka producer, consumer and outbox (outbox: task 1.13)
 ├── Program.cs
-└── Dockerfile
+└── Dockerfile       # Step 2
 ```
 
 **Why one repository?** One place for code, pipelines and infrastructure is easier for one person. Path filters let CI build only the services that changed.
@@ -93,11 +98,12 @@ OrderService/
 | Technology | Used for | Why |
 |---|---|---|
 | .NET 10 (LTS) | Services and gateway | Familiar, and has long-term support |
-| Angular, TypeScript | Small UI | Gives the pipelines a second type of build |
+| Angular 21, TypeScript | The website: shop, orders and stock | Shows the whole flow, and gives the pipelines a second type of build |
 | YARP | API gateway | One entry point, configured in .NET |
 | PostgreSQL | One database per service on one server | Free, runs well in containers, and is available as a managed Azure service |
 | EF Core | Data access and migrations | Each service owns and versions its schema |
 | Apache Kafka (KRaft mode) | Events between services | Teaches partitions, consumer groups and offsets. KRaft needs no ZooKeeper |
+| Kafka UI | Looking inside Kafka during development | Kafka has no built-in UI. Optional, because it needs extra memory |
 | Confluent.Kafka | .NET Kafka client | Used directly, so Kafka concepts are not hidden behind a framework |
 
 ### Delivery
@@ -140,11 +146,11 @@ OrderService/
 
 | Step | Focus | Done when |
 |---|---|---|
-| 1 | Order and Inventory services with Kafka | Placing an order reduces stock through an event |
+| 1 | Order and Inventory services with Kafka, and the website | An order placed on the website reduces stock through an event |
 | 2 | Docker Compose | One command starts everything |
 | 3 | Tests, GitHub Actions, SonarQube | A failed quality gate blocks a pull request |
 | 4 | Local Kubernetes, then Helm | A release can be upgraded and rolled back |
 | 5 | Prometheus and Grafana | A dashboard shows latency, errors and Kafka lag |
-| 6 | Product, Notification, gateway and Angular | The full app runs locally |
+| 6 | Product and Notification services, gateway | The full app runs locally |
 | 7 | Terraform, AKS, ACR and Key Vault | Azure can be created and destroyed from code |
 | 8 | Ansible and Jenkins | Jenkins runs the same pipeline as GitHub Actions |

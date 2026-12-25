@@ -1,0 +1,33 @@
+<h1>Desk equipment</h1>
+
+@if (stock()?.failed) {
+  <p class="notice" role="status">We can't show stock levels right now. You can still place an order, and we'll check the stock afterwards.</p>
+}
+
+<ul class="products">
+  @for (item of items(); track item.product.id) {
+    <li>
+      <app-product-picture class="picture" [name]="item.product.name" />
+      <h2>{{ item.product.name }}</h2>
+      <p>{{ item.product.description }}</p>
+      <p class="availability" [class.sold-out]="item.soldOut" [class.unknown]="!item.known">
+        @if (!stock()) { Checking stock... }
+        @else if (!item.known) { Stock unknown }
+        @else if (item.soldOut) { Sold out }
+        @else { {{ item.available }} in stock }
+      </p>
+      <form (submit)="$event.preventDefault(); order(item.product, quantity.valueAsNumber)">
+        <label>
+          Quantity
+          <input #quantity type="number" value="1" min="1" step="1" />
+        </label>
+        <button class="primary" [disabled]="item.soldOut || ordering() !== null">
+          {{ ordering() === item.product.id ? 'Placing order...' : 'Place order' }}
+        </button>
+      </form>
+      @if (error()?.productId === item.product.id) {
+        <p class="field-error" role="alert">{{ error()?.text }}</p>
+      }
+    </li>
+  }
+</ul>

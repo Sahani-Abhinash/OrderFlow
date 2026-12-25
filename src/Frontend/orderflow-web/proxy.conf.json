@@ -1,0 +1,10 @@
+{
+  "/api/orders": {
+    "target": "http://localhost:5101",
+    "pathRewrite": { "^/api": "" }
+  },
+  "/api/stock": {
+    "target": "http://localhost:5102",
+    "pathRewrite": { "^/api": "" }
+  }
+}

@@ -23,4 +23,18 @@ public class Order
         Status = OrderStatus.Pending;
         CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    public bool Confirm() => LeavePending(OrderStatus.Confirmed);
+
+    public bool Reject() => LeavePending(OrderStatus.Rejected);
+
+    // Confirmed and Rejected are final. Returns false if the order already has its result
+    private bool LeavePending(OrderStatus result)
+    {
+        if (Status != OrderStatus.Pending)
+            return false;
+
+        Status = result;
+        return true;
+    }
 }

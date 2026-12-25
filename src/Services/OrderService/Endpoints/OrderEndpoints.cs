@@ -21,6 +21,7 @@ public static class OrderEndpoints
         var orders = app.MapGroup("/orders");
 
         orders.MapPost("/", CreateOrder);
+        orders.MapGet("/", GetRecentOrders);
         orders.MapGet("/{id:guid}", GetOrder);
     }
 
@@ -45,6 +46,18 @@ public static class OrderEndpoints
         await publisher.PublishOrderPlacedAsync(order);
 
         return TypedResults.Created($"/orders/{order.Id}", OrderResponse.From(order));
+    }
+
+    // Always limited: a list without a maximum gets slower with every order
+    private static async Task<Ok<List<OrderResponse>>> GetRecentOrders(
+        OrdersDbContext db, CancellationToken cancellationToken)
+    {
+        var orders = await db.Orders.AsNoTracking()
+            .OrderByDescending(o => o.CreatedAt)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(orders.Select(OrderResponse.From).ToList());
     }
 
     private static async Task<Results<Ok<OrderResponse>, NotFound>> GetOrder(

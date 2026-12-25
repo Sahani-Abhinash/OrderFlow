@@ -1,0 +1,10 @@
+.progress { list-style: none; display: flex; margin: 28px 0; padding: 0; max-width: 620px; }
+.progress li { flex: 1; border-top: 4px solid var(--line); padding-top: 10px; color: var(--muted); }
+.progress .done { border-color: var(--good); color: var(--text); font-weight: 600; }
+.progress .active { border-color: var(--brand); color: var(--text); font-weight: 600; }
+.progress .failed { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+dl { max-width: 620px; margin: 0 0 24px; }
+dl div { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+dt { width: 110px; color: var(--muted); }
+dd { margin: 0; }
+.id { overflow-wrap: anywhere; }

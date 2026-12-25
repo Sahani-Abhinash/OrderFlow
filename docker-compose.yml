@@ -73,6 +73,22 @@ services:
             --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1
         done
 
+  # Optional, because it needs extra memory. Start it with: docker compose --profile tools up -d
+  # Then open http://localhost:8085
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.0
+    profiles: ["tools"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: orderflow
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      JAVA_OPTS: -Xms64m -Xmx256m
+    ports:
+      # It has no login, so it is only reachable from this computer
+      - "127.0.0.1:8085:8080"
+
 volumes:
   postgres-data:
   kafka-data:

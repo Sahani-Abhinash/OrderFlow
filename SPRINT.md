@@ -58,7 +58,7 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 - [x] 1.10 Consume `OrderPlaced` in Inventory Service and reserve stock — 2 h
 - [x] 1.10a Build a practice page (OrderFlow Lab) to try each step by hand
 - [ ] 1.10b Do the five experiments on the practice page
-- [ ] 1.11 Publish `StockReserved` or `StockUnavailable`, and update the order status — 1.5 h
+- [x] 1.11 Publish `StockReserved` or `StockUnavailable`, and update the order status — 1.5 h
 
 **Reliability**
 - [ ] 1.12 Ignore duplicate events by recording processed event IDs — 1 h
@@ -143,11 +143,11 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 
 ## Sprint 6: Complete the application (9.8 h)
 
-- [ ] 6.1 Create Product Service — 1 h
+- [ ] 6.1 Create Product Service, and load the website's products from it — 1 h
 - [ ] 6.2 Create Notification Service, using its own consumer group — 1 h
-- [ ] 6.3 Create the API gateway with YARP — 1 h
-- [ ] 6.4 Create the Angular app with a product list — 1.5 h
-- [ ] 6.5 Add the order form and order status page — 2 h
+- [ ] 6.3 Create the API gateway with YARP, and send the website's calls through it — 1 h
+- [x] 6.4 Create the Angular app with a product list — 1.5 h (done early, after 1.11)
+- [x] 6.5 Add the order form and order status page — 2 h (done early, after 1.11)
 - [ ] 6.6 Add the new parts to Docker, the pipeline, Helm and monitoring — 2 h
 - [ ] 6.7 Test the full flow from the browser — 45 min
 

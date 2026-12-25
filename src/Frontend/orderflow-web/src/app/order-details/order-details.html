@@ -1,0 +1,48 @@
+@if (order()?.errorStatus === 404) {
+  <h1>Order not found</h1>
+  <p>Check the address, or <a routerLink="/orders">see all orders</a>.</p>
+} @else if (order()?.data; as current) {
+  <div aria-live="polite">
+    @switch (current.status) {
+      @case ('Pending') {
+        <h1>We're checking the stock</h1>
+        <p>{{ slow() ? "This is taking longer than usual. Your order is saved, and this page updates when there's news." : 'This usually takes a few seconds.' }}</p>
+      }
+      @case ('Confirmed') {
+        <h1>Your order is confirmed</h1>
+        <p>We've set aside your items.</p>
+      }
+      @case ('Rejected') {
+        <h1>We couldn't fill your order</h1>
+        <p>There wasn't enough stock. Try a smaller quantity.</p>
+      }
+    }
+  </div>
+
+  <ol class="progress">
+    <li class="done">Order received</li>
+    <li [class.done]="current.status !== 'Pending'" [class.active]="current.status === 'Pending'">
+      {{ current.status === 'Pending' ? 'Checking stock' : 'Stock checked' }}
+    </li>
+    <li [class.done]="current.status === 'Confirmed'" [class.failed]="current.status === 'Rejected'">
+      {{ current.status === 'Rejected' ? 'Rejected' : 'Confirmed' }}
+    </li>
+  </ol>
+
+  <dl>
+    <div><dt>Product</dt><dd>{{ productName(current.productId) }}</dd></div>
+    <div><dt>Quantity</dt><dd>{{ current.quantity }}</dd></div>
+    <div><dt>Placed</dt><dd>{{ current.createdAt | date: 'd MMMM y, HH:mm:ss' }}</dd></div>
+    <div><dt>Order ID</dt><dd class="id">{{ current.id }}</dd></div>
+  </dl>
+
+  @if (order()?.failed) {
+    <p class="notice" role="status">We can't reach the order system, so the status above may be out of date.</p>
+  }
+  <p><a routerLink="/">Back to the shop</a></p>
+} @else if (order()?.failed) {
+  <h1>Order unavailable</h1>
+  <p class="notice" role="status">We can't reach the order system. We will keep trying.</p>
+} @else {
+  <p>Loading order...</p>
+}

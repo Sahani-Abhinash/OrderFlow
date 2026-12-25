@@ -10,6 +10,8 @@ var connectionString = builder.Configuration.GetConnectionString("OrdersDb")
 
 builder.Services.AddDbContext<OrdersDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<OrderEventPublisher>();
+builder.Services.AddScoped<StockResultHandler>();
+builder.Services.AddHostedService<StockResultConsumer>();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

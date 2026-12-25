@@ -1,0 +1,31 @@
+<h1>Stock</h1>
+<p>For staff. Enter the number you counted, and it replaces the current one.</p>
+
+@if (stock()?.failed) {
+  <p class="notice" role="status">We can't reach the inventory system. {{ stock()?.data ? 'These numbers may be out of date.' : 'We will keep trying.' }}</p>
+}
+
+<div class="table-scroll">
+  <table>
+    <thead>
+      <tr><th>Product</th><th class="number">Available</th><th>New count</th></tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.product.id) {
+        <tr>
+          <td>{{ row.product.name }}</td>
+          <td class="number">{{ row.available ?? (stock()?.data ? 'Not set' : '...') }}</td>
+          <td>
+            <form (submit)="$event.preventDefault(); save(row.product, count)">
+              <input #count type="number" min="0" step="1" [attr.aria-label]="'New count for ' + row.product.name" />
+              <button [disabled]="saving() !== null">{{ saving() === row.product.id ? 'Saving...' : 'Save' }}</button>
+              @if (message()?.productId === row.product.id) {
+                <span role="status" [class.field-error]="message()?.error">{{ message()?.text }}</span>
+              }
+            </form>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

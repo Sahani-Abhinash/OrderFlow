@@ -17,6 +17,7 @@ public static class StockEndpoints
         var stock = app.MapGroup("/stock");
 
         stock.MapPut("/{productId:guid}", SetStock);
+        stock.MapGet("/", GetAllStock);
         stock.MapGet("/{productId:guid}", GetStock);
     }
 
@@ -46,6 +47,14 @@ public static class StockEndpoints
 
         return TypedResults.Ok(new StockResponse(item.ProductId, item.Available));
     }
+
+    private static async Task<Ok<List<StockResponse>>> GetAllStock(
+        InventoryDbContext db, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await db.StockItems.AsNoTracking()
+            .OrderBy(i => i.ProductId)
+            .Select(i => new StockResponse(i.ProductId, i.Available))
+            .Take(200)
+            .ToListAsync(cancellationToken));
 
     private static async Task<Results<Ok<StockResponse>, NotFound>> GetStock(
         Guid productId, InventoryDbContext db, CancellationToken cancellationToken)

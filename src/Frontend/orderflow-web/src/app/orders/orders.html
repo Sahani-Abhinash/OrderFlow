@@ -1,0 +1,35 @@
+<h1>Orders</h1>
+
+@if (orders()?.failed) {
+  <p class="notice" role="status">We can't reach the order system. {{ orders()?.data ? 'This list may be out of date.' : 'We will keep trying.' }}</p>
+}
+
+@if (!orders()) {
+  <p>Loading orders...</p>
+} @else if (orders()?.data; as list) {
+  @if (list.length === 0) {
+    <p>No orders yet. <a routerLink="/">Go to the shop</a> to place the first one.</p>
+  } @else {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Placed</th><th>Product</th><th class="number">Quantity</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          @for (order of list; track order.id) {
+            <tr>
+              <td><a [routerLink]="['/orders', order.id]" [attr.aria-label]="'Order ' + order.id">{{ order.id.slice(-8) }}</a></td>
+              <td>{{ order.createdAt | date: 'd MMM, HH:mm' }}</td>
+              <td>{{ productName(order.productId) }}</td>
+              <td class="number">{{ order.quantity }}</td>
+              <td><span class="status" [attr.data-status]="order.status">{{ order.status }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (list.length === 50) {
+      <p class="muted">Showing the 50 newest orders.</p>
+    }
+  }
+}

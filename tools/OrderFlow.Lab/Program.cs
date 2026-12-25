@@ -45,6 +45,8 @@ app.MapGet("/api/topics/{topic}", async (string topic, KafkaReader kafka) =>
         : Results.NotFound());
 app.MapGet("/api/groups/inventory-service", (KafkaReader kafka) =>
     FromKafka(() => Task.Run(() => kafka.GetGroupAsync("inventory-service", Topics.Orders))));
+app.MapGet("/api/groups/order-service", (KafkaReader kafka) =>
+    FromKafka(() => Task.Run(() => kafka.GetGroupAsync("order-service", Topics.Inventory))));
 
 app.Run();
 

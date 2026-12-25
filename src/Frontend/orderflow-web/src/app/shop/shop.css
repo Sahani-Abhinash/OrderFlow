@@ -1,0 +1,10 @@
+.products { list-style: none; margin: 0; padding: 0; display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.picture { display: block; background: var(--tint); border-radius: 10px; padding: 26px 22px; }
+h2 { margin: 14px 0 2px; }
+li p { margin: 0 0 6px; color: var(--muted); }
+li .availability { color: var(--good); font-weight: 600; }
+li .sold-out { color: var(--bad); }
+li .unknown { color: var(--muted); }
+form { display: flex; gap: 10px; align-items: end; margin-top: 10px; }
+input { width: 84px; }
+button { flex: 1; }

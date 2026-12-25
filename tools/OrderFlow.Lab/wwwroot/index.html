@@ -79,8 +79,9 @@
   </section>
 
   <section>
-    <h2>4. See what Inventory Service has read</h2>
-    <p class="muted">Kafka remembers the position of the group <code>inventory-service</code> in each partition. Lag is the number of messages still waiting.</p>
+    <h2>4. See what each service has read</h2>
+    <p class="muted">Each service has its own consumer group, and Kafka remembers its position in each partition. Lag is the number of messages still waiting.</p>
+    <form><label>Consumer group <select id="group"><option value="inventory-service">inventory-service (reads orders)</option><option value="order-service">order-service (reads inventory)</option></select></label></form>
     <p id="readers"></p>
     <div class="scroll"><table><thead><tr><th class="num">Partition</th><th class="num">Next offset to read</th><th class="num">End of partition</th><th class="num">Lag</th></tr></thead><tbody id="lag"></tbody></table></div>
   </section>
@@ -91,7 +92,7 @@
       <div><h3>Stock</h3><table><thead><tr><th>Product</th><th class="num">Available</th></tr></thead><tbody id="stock"></tbody></table></div>
       <div><h3>Orders placed on this page</h3><div class="scroll"><table><thead><tr><th>Order</th><th>Product</th><th class="num">Quantity</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></div>
     </div>
-    <p class="note muted">Orders stay Pending for now, even when the stock was reserved. Order Service only learns the outcome after task 1.11.</p>
+    <p class="note muted">A new order starts as Pending. When the event from Inventory Service arrives, it becomes Confirmed or Rejected. Orders processed before task 1.11 stay Pending, because no reply was ever sent for them.</p>
   </section>
 
   <section>
@@ -107,9 +108,13 @@ const products = [
   { id:"33333333-3333-3333-3333-333333333333", name:"Monitor" }];
 const experiments = [
   ["Sell more than you have", ["Set Keyboard stock to 3.", "Order 2 Keyboards, then 2 more.", "Look at the stock in step 5 and at the Inventory Service window."],
-   "The first order takes 2. The second finds only 1 left and is refused, so the stock stays at 1 and never goes below zero."],
+   "The first order takes 2 and becomes Confirmed. The second finds only 1 left and becomes Rejected, so the stock stays at 1 and never goes below zero."],
   ["Stop Inventory Service while orders arrive", ["Press Ctrl + C in the Inventory Service window.", "Place three orders. Do they succeed?", "Watch the lag in step 4.", "Start it again: dotnet run --no-build --project src/Services/InventoryService"],
    "Orders still succeed because Order Service only needs Kafka. The lag grows to 3, then drops to 0 when Inventory Service returns and catches up. No order is lost."],
+  ["Follow one order there and back", ["Place an order and copy the end of its order ID from step 5.", "Find its key in the orders topic, then in the inventory topic.", "Compare orderId and eventId in the two messages."],
+   "The orderId is the same in both, because it links the whole story. The eventIds differ, because each message is a separate event."],
+  ["Never have both services running at once", ["Set some stock, then press Ctrl + C in the Inventory Service window.", "Place an order, then press Ctrl + C in the Order Service window.", "Start Inventory Service: dotnet run --no-build --project src/Services/InventoryService", "In step 4, look at the group order-service.", "Start Order Service: dotnet run --no-build --project src/Services/OrderService"],
+   "The order still ends up Confirmed. Its reply waits in the inventory topic as a lag of 1 until Order Service returns. The services need Kafka, but not each other."],
   ["Send an invalid order", ["Place an order with quantity 0.", "Look for a new message in step 3."],
    "The reply is 400 and no event appears. Bad input is stopped before anything is saved or published."],
   ["Lose an event", ["Run: docker compose stop kafka", "Place an order. It is slow, but what is the reply?", "Run: docker compose up -d", "When Kafka is back, look for that order in step 3."],
@@ -167,6 +172,7 @@ $("order-form").addEventListener("submit", async e => {
   if (result.status === 201) { myOrders = [result.data, ...myOrders].slice(0, 10); save("lab-orders", myOrders); refresh(); }
 });
 $("topic").addEventListener("change", showMessages);
+$("group").addEventListener("change", showLag);
 
 async function showStatus() {
   const { data } = await call("/api/status");
@@ -179,10 +185,11 @@ async function showMessages() {
   const topic = $("topic").value, { ok, data } = await call(`/api/topics/${topic}`);
   if (topic !== $("topic").value) return;
   fill("messages", ok ? data.map(m => [el("td", m.partition, "num"), el("td", m.offset, "num"), el("td", m.type ?? "(none)"), el("td", m.key, "mono"), el("td", m.value, "mono value")]) : [], 5,
-    !ok ? "Kafka is not answering. Start it with: docker compose up -d" : topic === "inventory" ? "Empty for now. Inventory Service starts writing here in task 1.11." : "No messages yet. Place an order in step 2.");
+    !ok ? "Kafka is not answering. Start it with: docker compose up -d" : topic === "inventory" ? "No messages yet. Inventory Service writes here after it handles an order." : "No messages yet. Place an order in step 2.");
 }
 async function showLag() {
-  const { ok, data } = await call("/api/groups/inventory-service");
+  const group = $("group").value, { ok, data } = await call(`/api/groups/${group}`);
+  if (group !== $("group").value) return;
   $("readers").textContent = !ok ? "" : data.readers === 0 ? "No reader is connected, so messages are waiting." : `${data.readers} reader${data.readers > 1 ? "s" : ""} connected.`;
   fill("lag", ok ? data.partitions.map(p => { const lag = el("td", undefined, "num"); lag.append(el("span", p.lag, p.lag ? "tag behind" : "")); return [el("td", p.partition, "num"), el("td", p.nextToRead, "num"), el("td", p.end, "num"), lag]; }) : [], 4, "Kafka is not answering.");
 }
