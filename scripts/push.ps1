@@ -38,10 +38,6 @@ if (-not $current) {
     Write-Host "Stopped: you are not on a branch." -ForegroundColor Red
     exit 1
 }
-if ($current -eq "main") {
-    Write-Host "Stopped: you are on main. Add -Branch feature/some-name to create a branch." -ForegroundColor Red
-    exit 1
-}
 
 # 2. Commit, if there is anything to commit
 $changes = git status --short
