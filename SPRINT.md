@@ -52,7 +52,7 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 - [x] 1.6 Add endpoints to set and read stock — 45 min
 
 **Kafka**
-- [ ] 1.7 Run Kafka in Docker, then send and read messages from the command line — 1 h
+- [x] 1.7 Run Kafka in Docker, then send and read messages from the command line — 1 h
 - [ ] 1.8 Create `OrderFlow.Contracts` with the event definitions — 30 min
 - [ ] 1.9 Publish `OrderPlaced` from Order Service — 1.5 h
 - [ ] 1.10 Consume `OrderPlaced` in Inventory Service and reserve stock — 2 h
