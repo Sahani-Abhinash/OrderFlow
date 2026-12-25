@@ -45,10 +45,10 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 - [x] 1.1 Create the solution and an empty Order Service with a health endpoint — 45 min
 - [x] 1.2 Run PostgreSQL in Docker, with a separate database and user per service — 1 h
 - [x] 1.3 Add the `Order` entity, DbContext and first migration — 1.5 h
-- [ ] 1.4 Add endpoints to create and read an order (status `Pending`) — 1 h
+- [x] 1.4 Add endpoints to create and read an order (status `Pending`) — 1 h
 
 **Inventory Service**
-- [ ] 1.5 Create Inventory Service with its own database and stock table — 1 h
+- [x] 1.5 Create Inventory Service with its own database and stock table — 1 h
 - [ ] 1.6 Add endpoints to set and read stock — 45 min
 
 **Kafka**

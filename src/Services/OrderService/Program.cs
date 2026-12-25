@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrderService.Data;
+using OrderService.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,5 +13,6 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 app.MapHealthChecks("/health");
+app.MapOrderEndpoints();
 
 app.Run();
