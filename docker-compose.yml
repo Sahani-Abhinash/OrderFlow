@@ -1,0 +1,25 @@
+name: orderflow
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?Set it in .env}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Set it in .env}
+    ports:
+      # Only reachable from this computer. 5434 avoids a PostgreSQL already using 5432
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Runs only when the data volume is empty
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # -h makes it wait for the final server, not the temporary one used during setup
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

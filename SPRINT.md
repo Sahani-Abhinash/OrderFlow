@@ -43,7 +43,7 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 
 **Order Service**
 - [x] 1.1 Create the solution and an empty Order Service with a health endpoint — 45 min
-- [ ] 1.2 Run PostgreSQL in Docker, with a separate database and user per service — 1 h
+- [x] 1.2 Run PostgreSQL in Docker, with a separate database and user per service — 1 h
 - [ ] 1.3 Add the `Order` entity, DbContext and first migration — 1.5 h
 - [ ] 1.4 Add endpoints to create and read an order (status `Pending`) — 1 h
 
