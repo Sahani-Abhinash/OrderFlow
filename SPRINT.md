@@ -49,7 +49,7 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 
 **Inventory Service**
 - [x] 1.5 Create Inventory Service with its own database and stock table — 1 h
-- [ ] 1.6 Add endpoints to set and read stock — 45 min
+- [x] 1.6 Add endpoints to set and read stock — 45 min
 
 **Kafka**
 - [ ] 1.7 Run Kafka in Docker, then send and read messages from the command line — 1 h

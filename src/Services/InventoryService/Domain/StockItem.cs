@@ -12,9 +12,14 @@ public class StockItem
     {
         if (productId == Guid.Empty)
             throw new ArgumentException("A product is required.", nameof(productId));
-        ArgumentOutOfRangeException.ThrowIfNegative(available);
 
         ProductId = productId;
+        SetAvailable(available);
+    }
+
+    public void SetAvailable(int available)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(available);
         Available = available;
     }
 }

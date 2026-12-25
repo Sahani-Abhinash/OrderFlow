@@ -1,4 +1,5 @@
 using InventoryService.Data;
+using InventoryService.Endpoints;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,5 +13,6 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 app.MapHealthChecks("/health");
+app.MapStockEndpoints();
 
 app.Run();

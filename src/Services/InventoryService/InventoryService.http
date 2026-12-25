@@ -1,0 +1,17 @@
+@host = http://localhost:5102
+@productId = 11111111-1111-1111-1111-111111111111
+
+### Set stock (creates the row the first time)
+PUT {{host}}/stock/{{productId}}
+Content-Type: application/json
+
+{ "available": 10 }
+
+### Read stock
+GET {{host}}/stock/{{productId}}
+
+### Invalid stock: returns 400
+PUT {{host}}/stock/{{productId}}
+Content-Type: application/json
+
+{ "available": -1 }
