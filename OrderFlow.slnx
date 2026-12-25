@@ -4,4 +4,7 @@
     <Project Path="src/Services/InventoryService/InventoryService.csproj" />
     <Project Path="src/Services/OrderService/OrderService.csproj" />
   </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/OrderFlow.Contracts/OrderFlow.Contracts.csproj" />
+  </Folder>
 </Solution>

@@ -15,4 +15,8 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\OrderFlow.Contracts\OrderFlow.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
