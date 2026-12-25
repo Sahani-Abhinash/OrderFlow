@@ -507,3 +507,9 @@ dist/
 
 # Personal notes
 MyRequirement.md
+
+# Personal editor settings
+.vscode/
+
+# Commit message for the next push
+scripts/push-message.txt
