@@ -46,6 +46,7 @@ OrderFlow/
 │   │   └── OrderFlow.Contracts/     # Step 1: event definitions only
 │   ├── ApiGateway/                  # Step 6
 │   └── Frontend/orderflow-web/      # Step 6
+├── tools/OrderFlow.Lab/              # Step 1: practice page for learning, never deployed
 ├── tests/
 │   ├── OrderService.Tests/          # Step 3
 │   ├── InventoryService.Tests/      # Step 3

@@ -54,8 +54,10 @@ Estimates for 2 hours a day, including reading and debugging. Adjust them after 
 **Kafka**
 - [x] 1.7 Run Kafka in Docker, then send and read messages from the command line — 1 h
 - [x] 1.8 Create `OrderFlow.Contracts` with the event definitions — 30 min
-- [ ] 1.9 Publish `OrderPlaced` from Order Service — 1.5 h
-- [ ] 1.10 Consume `OrderPlaced` in Inventory Service and reserve stock — 2 h
+- [x] 1.9 Publish `OrderPlaced` from Order Service — 1.5 h
+- [x] 1.10 Consume `OrderPlaced` in Inventory Service and reserve stock — 2 h
+- [x] 1.10a Build a practice page (OrderFlow Lab) to try each step by hand
+- [ ] 1.10b Do the five experiments on the practice page
 - [ ] 1.11 Publish `StockReserved` or `StockUnavailable`, and update the order status — 1.5 h
 
 **Reliability**

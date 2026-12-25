@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrderService.Data;
 using OrderService.Domain;
+using OrderService.Messaging;
 
 namespace OrderService.Endpoints;
 
@@ -24,7 +25,8 @@ public static class OrderEndpoints
     }
 
     private static async Task<Results<Created<OrderResponse>, ValidationProblem>> CreateOrder(
-        CreateOrderRequest request, OrdersDbContext db, CancellationToken cancellationToken)
+        CreateOrderRequest request, OrdersDbContext db, OrderEventPublisher publisher,
+        CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>();
         if (request.ProductId == Guid.Empty)
@@ -37,6 +39,10 @@ public static class OrderEndpoints
         var order = new Order(request.ProductId, request.Quantity);
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Known gap: if Kafka is down here, the order is saved but the event is lost.
+        // The outbox pattern (task 1.13) closes it.
+        await publisher.PublishOrderPlacedAsync(order);
 
         return TypedResults.Created($"/orders/{order.Id}", OrderResponse.From(order));
     }

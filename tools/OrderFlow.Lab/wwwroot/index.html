@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderFlow Lab</title>
+<style>
+  :root { --bg:#f5f6f4; --card:#fff; --text:#1d2521; --muted:#5b6761; --line:#d9deda; --accent:#0b6e4f; --accent-soft:#e2f1eb;
+          --bad:#a93226; --bad-soft:#fae9e7; --warn:#8a5a00; --warn-soft:#fdf2d9; --code:#eef1ef; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141917; --card:#1d2421; --text:#e6ebe8; --muted:#9caaa3; --line:#34403a; --accent:#5cc9a0; --accent-soft:#1d3a30;
+            --bad:#f0958a; --bad-soft:#43231f; --warn:#e8bd62; --warn-soft:#3d3118; --code:#27302c; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Segoe UI",system-ui,sans-serif; }
+  main, header > div { max-width:1080px; margin:0 auto; padding:0 20px; }
+  header { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:1; }
+  header > div { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; padding-top:12px; padding-bottom:12px; }
+  h1 { font-size:1.15rem; margin:0 auto 0 0; } h2 { font-size:1.15rem; margin:0 0 4px; } h3 { font-size:1rem; margin:0 0 4px; }
+  p { margin:0 0 12px; max-width:70ch; } .muted { color:var(--muted); }
+  .up,.down,.wait { font-size:.875rem; padding:2px 10px; border-radius:6px; border:1px solid var(--line); }
+  .up { background:var(--accent-soft); } .down { background:var(--bad-soft); color:var(--bad); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px; margin:20px 0; }
+  form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin-bottom:12px; }
+  label { display:grid; gap:4px; font-size:.875rem; color:var(--muted); }
+  input,select,button { font:inherit; padding:7px 12px; border-radius:6px; border:1px solid var(--muted); background:var(--card); color:var(--text); }
+  input[type=number] { width:110px; } button { cursor:pointer; }
+  button.main { background:var(--accent); border-color:var(--accent); color:var(--card); font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  pre { margin:0; padding:12px; background:var(--code); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; font:.85rem/1.5 Consolas,monospace; }
+  .scroll { overflow-x:auto; } .tall { max-height:420px; overflow-y:auto; } .tall th { position:sticky; top:0; background:var(--card); } table { border-collapse:collapse; width:100%; font-size:.9rem; }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:600; }
+  td.mono { font:.82rem/1.5 Consolas,monospace; overflow-wrap:anywhere; } td.value { min-width:280px; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .Pending { background:var(--warn-soft); color:var(--warn); } .Confirmed { background:var(--accent-soft); color:var(--accent); } .Rejected,.behind { background:var(--bad-soft); color:var(--bad); }
+  .tag { padding:1px 8px; border-radius:5px; font-weight:600; white-space:nowrap; }
+  .note { border-top:1px solid var(--line); padding-top:12px; margin:16px 0 0; max-width:none; }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; }
+  details { border-top:1px solid var(--line); padding:12px 0; } summary { cursor:pointer; font-weight:600; } details ol { margin:10px 0; padding-left:22px; }
+  .done { display:flex; grid-auto-flow:column; justify-content:start; align-items:center; gap:8px; color:var(--text); }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>OrderFlow Lab</h1>
+  <span id="s-orders" class="wait">Order Service</span>
+  <span id="s-kafka" class="wait">Kafka</span>
+  <span id="s-inventory" class="wait">Inventory Service</span>
+</div></header>
+<main>
+  <section>
+    <h2>1. Set the stock</h2>
+    <p class="muted">Inventory Service saves this number in <code>inventory_db</code>. Kafka is not involved.</p>
+    <form id="stock-form">
+      <label>Product <select name="product"></select></label>
+      <label>Available <input name="available" type="number" value="5" required></label>
+      <button class="main">Set stock</button>
+    </form>
+    <pre id="stock-log" aria-live="polite">The request and the reply will appear here.</pre>
+  </section>
+
+  <section>
+    <h2>2. Place an order</h2>
+    <p class="muted">Order Service saves the order as Pending in <code>orders_db</code>, then publishes <code>OrderPlaced</code>. It never asks Inventory Service directly.</p>
+    <form id="order-form">
+      <label>Product <select name="product"></select></label>
+      <label>Quantity <input name="quantity" type="number" value="2" required></label>
+      <button class="main">Place order</button>
+    </form>
+    <pre id="order-log" aria-live="polite">The request and the reply will appear here.</pre>
+  </section>
+
+  <section>
+    <h2>3. Find the event in Kafka</h2>
+    <p class="muted">These are the real messages, newest first. The key is the order ID and decides the partition. Reading a message does not delete it.</p>
+    <form><label>Topic <select id="topic"><option value="orders">orders (written by Order Service)</option><option value="inventory">inventory (written by Inventory Service)</option></select></label></form>
+    <div class="scroll tall" tabindex="0" aria-label="Messages"><table><thead><tr><th class="num">Partition</th><th class="num">Offset</th><th>Type</th><th>Key</th><th>Message</th></tr></thead><tbody id="messages"></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>4. See what Inventory Service has read</h2>
+    <p class="muted">Kafka remembers the position of the group <code>inventory-service</code> in each partition. Lag is the number of messages still waiting.</p>
+    <p id="readers"></p>
+    <div class="scroll"><table><thead><tr><th class="num">Partition</th><th class="num">Next offset to read</th><th class="num">End of partition</th><th class="num">Lag</th></tr></thead><tbody id="lag"></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>5. Check the result</h2>
+    <div class="two">
+      <div><h3>Stock</h3><table><thead><tr><th>Product</th><th class="num">Available</th></tr></thead><tbody id="stock"></tbody></table></div>
+      <div><h3>Orders placed on this page</h3><div class="scroll"><table><thead><tr><th>Order</th><th>Product</th><th class="num">Quantity</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></div>
+    </div>
+    <p class="note muted">Orders stay Pending for now, even when the stock was reserved. Order Service only learns the outcome after task 1.11.</p>
+  </section>
+
+  <section>
+    <h2>Experiments</h2>
+    <p class="muted">Decide what you expect before you try each one.</p>
+    <div id="experiments"></div>
+  </section>
+</main>
+<script>
+const products = [
+  { id:"11111111-1111-1111-1111-111111111111", name:"Keyboard" },
+  { id:"22222222-2222-2222-2222-222222222222", name:"Mouse" },
+  { id:"33333333-3333-3333-3333-333333333333", name:"Monitor" }];
+const experiments = [
+  ["Sell more than you have", ["Set Keyboard stock to 3.", "Order 2 Keyboards, then 2 more.", "Look at the stock in step 5 and at the Inventory Service window."],
+   "The first order takes 2. The second finds only 1 left and is refused, so the stock stays at 1 and never goes below zero."],
+  ["Stop Inventory Service while orders arrive", ["Press Ctrl + C in the Inventory Service window.", "Place three orders. Do they succeed?", "Watch the lag in step 4.", "Start it again: dotnet run --no-build --project src/Services/InventoryService"],
+   "Orders still succeed because Order Service only needs Kafka. The lag grows to 3, then drops to 0 when Inventory Service returns and catches up. No order is lost."],
+  ["Send an invalid order", ["Place an order with quantity 0.", "Look for a new message in step 3."],
+   "The reply is 400 and no event appears. Bad input is stopped before anything is saved or published."],
+  ["Lose an event", ["Run: docker compose stop kafka", "Place an order. It is slow, but what is the reply?", "Run: docker compose up -d", "When Kafka is back, look for that order in step 3."],
+   "The reply is 201 and the order is saved, but its event is missing, so nobody will ever process it. The outbox pattern in task 1.13 fixes this."],
+  ["Set the same stock twice", ["Set Mouse stock to 10, then to 10 again.", "Order 1 Mouse twice.", "Compare the results in step 5."],
+   "Repeating the stock request changes nothing, so it is idempotent. Repeating the order creates a second order and takes stock again."]];
+
+const $ = id => document.getElementById(id);
+const nameOf = id => products.find(p => p.id === id)?.name ?? id;
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+let myOrders = load("lab-orders", []);
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function fill(id, rows, columns, empty) {
+  const body = $(id);
+  if (!rows.length) { const cell = el("td", empty, "muted"); cell.colSpan = columns; const row = el("tr"); row.append(cell); body.replaceChildren(row); return; }
+  body.replaceChildren(...rows.map(cells => { const row = el("tr"); row.append(...cells); return row; }));
+}
+async function call(url, method = "GET", body) {
+  try {
+    const response = await fetch(url, body ? { method, headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) } : { method });
+    const text = await response.text();
+    let data = null; try { data = JSON.parse(text); } catch { }
+    return { ok:response.ok, status:response.status, data };
+  } catch { return { ok:false, status:0, data:null }; }
+}
+async function submit(form, logId, method, realUrl, labUrl, body) {
+  const button = form.querySelector("button");
+  button.disabled = true; $(logId).textContent = "Waiting for the reply...";
+  const started = performance.now();
+  const result = await call(labUrl, method, body);
+  const reply = result.status ? `${result.status} after ${Math.round(performance.now() - started)} ms\n${JSON.stringify(result.data, null, 2)}` : "No reply. Is the lab still running?";
+  $(logId).textContent = `Request\n${method} ${realUrl}\n${JSON.stringify(body)}\n\nReply\n${reply}`;
+  button.disabled = false;
+  refresh();
+  return result;
+}
+
+for (const select of document.querySelectorAll("select[name=product]"))
+  select.append(...products.map(p => { const o = el("option", p.name); o.value = p.id; return o; }));
+
+$("stock-form").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target, id = f.product.value;
+  submit(f, "stock-log", "PUT", `http://localhost:5102/stock/${id}`, `/api/stock/${id}`, { available:Number(f.available.value) });
+});
+$("order-form").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target;
+  const result = await submit(f, "order-log", "POST", "http://localhost:5101/orders", "/api/orders", { productId:f.product.value, quantity:Number(f.quantity.value) });
+  if (result.status === 201) { myOrders = [result.data, ...myOrders].slice(0, 10); save("lab-orders", myOrders); refresh(); }
+});
+$("topic").addEventListener("change", showMessages);
+
+async function showStatus() {
+  const { data } = await call("/api/status");
+  for (const [key, name] of [["orders","Order Service"],["kafka","Kafka"],["inventory","Inventory Service"]]) {
+    $("s-" + key).textContent = `${name}: ${data?.[key] ? "running" : "stopped"}`;
+    $("s-" + key).className = data?.[key] ? "up" : "down";
+  }
+}
+async function showMessages() {
+  const topic = $("topic").value, { ok, data } = await call(`/api/topics/${topic}`);
+  if (topic !== $("topic").value) return;
+  fill("messages", ok ? data.map(m => [el("td", m.partition, "num"), el("td", m.offset, "num"), el("td", m.type ?? "(none)"), el("td", m.key, "mono"), el("td", m.value, "mono value")]) : [], 5,
+    !ok ? "Kafka is not answering. Start it with: docker compose up -d" : topic === "inventory" ? "Empty for now. Inventory Service starts writing here in task 1.11." : "No messages yet. Place an order in step 2.");
+}
+async function showLag() {
+  const { ok, data } = await call("/api/groups/inventory-service");
+  $("readers").textContent = !ok ? "" : data.readers === 0 ? "No reader is connected, so messages are waiting." : `${data.readers} reader${data.readers > 1 ? "s" : ""} connected.`;
+  fill("lag", ok ? data.partitions.map(p => { const lag = el("td", undefined, "num"); lag.append(el("span", p.lag, p.lag ? "tag behind" : "")); return [el("td", p.partition, "num"), el("td", p.nextToRead, "num"), el("td", p.end, "num"), lag]; }) : [], 4, "Kafka is not answering.");
+}
+async function showResults() {
+  const stock = await Promise.all(products.map(p => call(`/api/stock/${p.id}`)));
+  fill("stock", products.map((p, i) => [el("td", p.name), el("td", stock[i].ok ? stock[i].data.available : stock[i].status === 404 ? "not set" : "unavailable", "num")]), 2);
+  const shown = myOrders; // myOrders can change while we wait for the replies
+  const current = await Promise.all(shown.map(o => call(`/api/orders/${o.id}`)));
+  fill("orders", shown.map((o, i) => {
+    const status = current[i].ok ? current[i].data.status : current[i].status === 404 ? "deleted" : "unavailable";
+    const cell = el("td"); cell.append(el("span", status, "tag " + status));
+    const id = el("td", "..." + o.id.slice(-8), "mono"); id.title = o.id;
+    return [id, el("td", nameOf(o.productId)), el("td", o.quantity, "num"), cell];
+  }), 4, "None yet. Place an order in step 2.");
+}
+
+const finished = load("lab-experiments", {});
+$("experiments").append(...experiments.map(([title, steps, answer]) => {
+  const box = el("details"), summary = el("summary"), list = el("ol"), why = el("details"), done = el("label", undefined, "done"), check = el("input");
+  const label = () => summary.textContent = (finished[title] ? "✓ " : "") + title; label();
+  list.append(...steps.map(s => el("li", s)));
+  why.append(el("summary", "Show what should happen"), el("p", answer));
+  check.type = "checkbox"; check.checked = !!finished[title];
+  check.addEventListener("change", () => { finished[title] = check.checked; save("lab-experiments", finished); label(); });
+  done.append(check, "I did this and can explain it"); box.append(summary, list, why, done); return box;
+}));
+
+let busy = false, again = false;
+async function refresh() {
+  if (busy) { again = true; return; }
+  busy = true;
+  await Promise.allSettled([showStatus(), showMessages(), showLag(), showResults()]);
+  busy = false;
+  if (again) { again = false; refresh(); }
+}
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 4000);
+</script>
+</body>
+</html>
